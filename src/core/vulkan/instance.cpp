@@ -23,7 +23,7 @@ std::ostream &instanceCerr() {
 }
 
 // Debug callback
-VkBool32 debugCallback(VkDebugReportFlagsEXT flags,
+VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(VkDebugReportFlagsEXT flags,
                        VkDebugReportObjectTypeEXT objType,
                        uint64_t srcObject,
                        size_t location,
@@ -89,7 +89,9 @@ vk::Instance::Instance() {
     // repeated for dlss, but make sure
     extStorage.insert(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
 
-    // if (ENABLE_DEBUGGING) { push_ext(VK_EXT_DEBUG_REPORT_EXTENSION_NAME); }
+    if (ENABLE_DEBUGGING) {
+        extStorage.insert(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
+    }
 
     // Check for extensions
     uint32_t extensionCount = 0;
@@ -143,24 +145,28 @@ vk::Instance::Instance() {
 
     volkLoadInstance(instance_);
 
-    // if (ENABLE_DEBUGGING) {
-    //     VkDebugReportCallbackCreateInfoEXT createInfo = {};
-    //     createInfo.pfnCallback = debugCallback;
+    if (ENABLE_DEBUGGING) {
+        VkDebugReportCallbackCreateInfoEXT createInfo = {};
+        createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_REPORT_CALLBACK_CREATE_INFO_EXT;
+        createInfo.flags = VK_DEBUG_REPORT_ERROR_BIT_EXT | VK_DEBUG_REPORT_WARNING_BIT_EXT;
+        createInfo.pfnCallback = debugCallback;
 
-    //     if (vkCreateDebugReportCallbackEXT(instance_, &createInfo, nullptr, &callback_) != VK_SUCCESS) {
-    //         instanceCerr() << "failed to create debug callback" << std::endl;
-    //         exit(EXIT_FAILURE);
-    //     } else {
-    //         instanceCout() << "created debug callback" << std::endl;
-    //     }
-    // } else {
-    //     instanceCout() << "skipped creating debug callback" << std::endl;
-    // }
+        if (vkCreateDebugReportCallbackEXT(instance_, &createInfo, nullptr, &callback_) != VK_SUCCESS) {
+            instanceCerr() << "failed to create debug callback" << std::endl;
+            exit(EXIT_FAILURE);
+        } else {
+            instanceCout() << "created debug callback" << std::endl;
+        }
+    } else {
+        instanceCout() << "skipped creating debug callback" << std::endl;
+    }
 }
 
 vk::Instance::~Instance() {
+    if (ENABLE_DEBUGGING) {
+        vkDestroyDebugReportCallbackEXT(instance_, callback_, nullptr);
+    }
     vkDestroyInstance(instance_, nullptr);
-    // if (ENABLE_DEBUGGING) { vkDestroyDebugReportCallbackEXT(instance_, callback_, nullptr); }
 
 #ifdef DEBUG
     instanceCout() << "instance deconstructed" << std::endl;

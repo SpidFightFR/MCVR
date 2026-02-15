@@ -12,6 +12,6 @@ class Instance : public SharedObject<Instance> {
 
   private:
     VkInstance instance_;
-    // VkDebugReportCallbackEXT callback_ = VK_NULL_HANDLE;
+    VkDebugReportCallbackEXT callback_ = VK_NULL_HANDLE;
 };
 } // namespace vk
